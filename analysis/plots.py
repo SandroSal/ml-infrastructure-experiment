@@ -2,7 +2,8 @@
 """Analyze Experiment 1 (concurrency sweep) and draw its figures.
 
 Usage (from the repo folder, on your laptop after unpacking the results):
-    python3 analysis/plots.py
+    python3 analysis/plots.py              # full analysis
+    python3 analysis/plots.py --skip-080   # only the main 0.90 sweep
 
 Reads:
     results/exp1/*.json              one vllm bench serve result per run
@@ -172,14 +173,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="results")
     ap.add_argument("--out", default="figures")
+    ap.add_argument("--skip-080", action="store_true",
+                    help="analyze only the main 0.90 sweep; ignore the 0.80 memory runs")
     a = ap.parse_args()
 
     # Load and check everything first; stop with the full list of problems if any.
     problems = []
     runs = load_runs(os.path.join(a.results, "exp1"), LEVELS, problems)
-    low_runs = load_runs(os.path.join(a.results, "exp1_util080"), LEVELS_080, problems)
     kv = kv_tokens_from_log(os.path.join(a.results, "server_util0.90.log"), problems)
-    kv_low = kv_tokens_from_log(os.path.join(a.results, "server_util0.80.log"), problems)
+    if a.skip_080:
+        low_runs, kv_low = {}, None
+    else:
+        low_runs = load_runs(os.path.join(a.results, "exp1_util080"), LEVELS_080, problems)
+        kv_low = kv_tokens_from_log(os.path.join(a.results, "server_util0.80.log"), problems)
     pred = load_predictions("model/predictions.csv", problems)
     tel = load_telemetry(os.path.join(a.results, "exp1", "vllm_metrics.log"), problems)
     if problems:
@@ -191,7 +197,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     rows = summarize(runs)
     levels = [r["concurrency"] for r in rows]
-    low = summarize(low_runs)
+    low = summarize(low_runs) if low_runs else []
 
     # ---- summary table + CSV -------------------------------------------------------
     for r in rows:
