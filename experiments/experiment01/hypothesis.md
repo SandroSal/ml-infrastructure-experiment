@@ -49,7 +49,7 @@ In a second run, we give vLLM only 80% of GPU memory (`--gpu-memory-utilization 
 
 **Hypothesis:** Decode is limited by memory bandwidth, not compute. Each step reads the ~ 16 GB of weights once for the whole batch, so adding more user requests should cost almost nothing. Throughput should rise almost linearly while TPOT (Time Per Output Token) stays roughly the same. However, this holds until one of two limits is reached: The batch gets large enough that we become compute-bound (~403 requests), or the KV cache fills up. As calculated above, we anticipate to run out of KV Cache at a batch size of around 48. We anticipate for throughput to level off and TPOT to stay flat. We also expect TTFT (Time To First Token) to sharply increase, as some requests have to wait in queue.
 
-**Predictions** (`python model/roofline.py`, KV capacity 26,112 tokens):
+**Predictions:**
 - 1 request: TPOT ≥ 54ms
 - 48 requests: TPOT ≥ 67ms
 - Knee near 48 concurrent requests
