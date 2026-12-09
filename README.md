@@ -10,8 +10,10 @@ KV cache budget), then tested those predictions with controlled benchmarks.
    token took 59.4 ms against a predicted floor of 53.8 ms: an effective ~272 GB/s, or **~91% of the
    L4's 300 GB/s memory-bandwidth peak**.
 2. **The KV cache, not compute, sets the knee.** Throughput stopped scaling at **~36 requests running
-   concurrently**, lower than the 48 I predicted from vLLM's estimated KV cache size. Compute was never the
-   bottleneck: decode's arithmetic intensity stayed below ~40 FLOPs/byte, far under the L4's ~403 maximum.
+   concurrently**, lower than the 48 I estimated from spec-sheet memory, but within the 34–41 implied by
+   vLLM's actual KV cache size. Reducing the KV Cache headroom to 80% (`--gpu-memory-utilization 0.80`)
+   moved the knee to ~11. Compute was never the bottleneck: decode's arithmetic intensity stayed below
+   ~40 FLOPs/byte, far under the L4's ~403 maximum.
 
 
 ## Setup
@@ -84,9 +86,9 @@ vLLM preempted (paused and later recomputed) requests 2,307 times. Past the knee
 make the GPU busier; they wait: p99 time to first token jumps from 4.5s at 32 requests to 25.6s at 48.
 
 **Reducing the cache moves the knee.** Restarting with `--gpu-memory-utilization 0.80` removes ~2.25 GiB
-of KV cache. Again, since we underestimated vLLM's working memory, we slightly overestimated the knee.
-Instead of at around 20, the running batch capped at ~11 (throughput ~154 tok/s), while results at 8 
-concurrent requests were unchanged (116.5 vs 116.6 tok/s). The knee follows the KV cache, as predicted.
+of KV cache. Again, I underestimated vLLM's working memory. The same ~0.6 GB error matters far more when 
+the cache is small. 
+Revised knee: 8,192 ÷ 768 to 8,192 ÷ 640 = **~10–13 requests**.
 
 **Decode is memory-bandwidth-bound throughout.** At one request, the measured 59.4 ms per token is 91% of
 the bandwidth floor and ~450× slower than the compute time for the same work (~0.13 ms). Arithmetic
