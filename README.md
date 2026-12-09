@@ -14,6 +14,10 @@ KV cache budget), then tested those predictions with controlled benchmarks.
    vLLM's actual KV cache size. Reducing the KV Cache headroom to 80% (`--gpu-memory-utilization 0.80`)
    moved the knee to ~11. Compute was never the bottleneck: decode's arithmetic intensity stayed below
    ~40 FLOPs/byte, far under the L4's ~403 maximum.
+3. **New requests slow down running ones.** Throughput topped out at about half of what my model predicted.
+   About half of that gap comes from fewer requests fitting in memory than I estimated (see below), and the
+   GPU not reaching its theoretical bandwidth. The other half is likely due to GPU slowdown when new prompts
+   get loaded from the queue (processing new prompts makes the whole step take longer).
 
 
 ## Setup
@@ -94,6 +98,19 @@ Revised knee: 8,192 ÷ 768 to 8,192 ÷ 640 = **~10–13 requests**.
 **Decode is memory-bandwidth-bound throughout.** At one request, the measured 59.4 ms per token is 91% of
 the bandwidth floor and ~450× slower than the compute time for the same work (~0.13 ms). Arithmetic
 intensity never exceeded ~36 FLOPs/byte against a critical intensity of ~403.
+
+**Why throughput is half the prediction.**
+- My model prediction (48 requests running):	717 tok/s
+- Corrected to the ~36 that actually fit:	566 tok/s
+- At the 91% of peak bandwidth measured with one request: ~515 tok/s
+- Measured:	~350 tok/s
+
+There is a gap of 367 tok/s between my prediction and what was measured. About 151 tok/s is due to my incorrect 
+KV Cache assumption. Another 51 tok/s is due to the hardware not reaching its theoretical bandwidth limit. That
+leaves us with a remaining gap of 165 tok/s. My explanation: when vLLM lets in a request from the queue, it 
+processes that request's prompt in the same step as everyone else's generation. Those occasional steps take 
+~320 ms instead of ~65 ms, and every running request waits for the new prompt to be processed.
+
 
 ## Limitations
 
