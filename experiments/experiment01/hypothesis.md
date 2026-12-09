@@ -45,4 +45,4 @@ We give vLLM 90% of GPU memory (`--gpu-memory-utilization 0.90`): 0.90 × 24 GB 
 - 48 requests: TPOT ≥ 67ms
 - Knee near 48 concurrent requests
 - Beyond the knee: flat throughput, flat TPOT, sharply rising TTFT, requests waiting in the queue
-- At --gpu-memory-utilization 0.80: the knee drops to ~20 requests
+- At `--gpu-memory-utilization 0.80`: the knee drops to ~20 requests
