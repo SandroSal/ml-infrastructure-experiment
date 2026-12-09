@@ -25,9 +25,12 @@ While the weights (16.06GB) are read once and shared by the whole batch, each re
 | Requests in Batch | KV read per step | Weights read per step | Total read per step | TPOT floor |
 | --- | --- | --- | --- | --- |
 | 1 | 0.08 GB | 16.06 GB | 16.14 GB | 54ms (`16.14GB/300GB/s`) |
+| 8 | 0.67 GB | 16.06 GB | 16.73 GB | 56ms |
 | 16 | 1.34 GB | 16.06 GB | 17.4 GB | 58ms |
 | 32 | 2.69 GB | 16.06 GB | 18.75 GB | 62ms |
 | 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms |
+| 64 | 5.38 GB | 16.06 GB | 21.44 GB | 71ms |
+| 128 | 10.75 GB | 16.06 GB | 26.81 GB | 89ms |
 
 
 
@@ -36,6 +39,8 @@ In the decode step, each weight (2 bytes in BF16) is read from memory once and u
 The L4 maxes out at 121 TFLOPS with 300 GB/s of memory bandwidth, so its critical intensity is about 403: in the time it reads one byte, it could do 403 calculations. Below that, the compute units sit idle waiting for memory. Since our batch can't grow past ~48 (see below), we stay far below 403 and remain memory-bandwidth-bound throughout.
 
 We give vLLM 90% of GPU memory (`--gpu-memory-utilization 0.90`): 0.90 × 24 GB = 21.6 GB. From that budget, the weights take 16.06 GB, and we assume vLLM needs ~1.5 GB of working memory. That leaves **~4.0 GB** for the **KV cache**. Based on the above table, we expect to reach that limit right as the batch size reaches 48.
+
+In a second run, we give vLLM only 80% of GPU memory (`--gpu-memory-utilization 0.80`): 0.80 × 24 GB = 19.2 GB. Accounting for the weights (16.06 GB) and vLLM working memory (1.5 GB) leaves **~1.6 GB** for the **KV cache**. We expect to reach that limit around a batch size of 20.
 
 
 **Hypothesis:** Decode is limited by memory bandwidth, not compute. Each step reads the ~ 16 GB of weights once for the whole batch, so adding more user requests should cost almost nothing. Throughput should rise almost linearly while TPOT (Time Per Output Token) stays roughly the same. However, this holds until one of two limits is reached: The batch gets large enough that we become compute-bound (~403 requests), or the KV cache fills up. As calculated above, we anticipate to run out of KV Cache at a batch size of around 48. We anticipate for throughput to level off and TPOT to stay flat. We also expect TTFT (Time To First Token) to sharply increase, as some requests have to wait in queue.
