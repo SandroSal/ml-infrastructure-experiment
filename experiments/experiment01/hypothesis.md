@@ -22,6 +22,8 @@ With an average of 640 tokens per user request, and around 131KB per token, we e
 
 While the weights (16.06GB) are read once and shared by the whole batch, each request's history is its own. According to the NVIDIA's L4 spec sheet, the GPU's memory is 24GB, with a GPU memory bandwidth of 300GB/s (This is a theoretical peak. In practice it is likely lower), and a maximum compute speed of 121 TFLOPs per second.
 
+The table below shows the predicted performance as the number of concurrent requests grows.
+
 | Requests in Batch | Requests running | KV read per step | Weights read per step | Total read per step | TPOT floor | Throughput ceiling |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 1 | 0.08 GB | 16.06 GB | 16.14 GB | 54ms (`16.14GB/300GB/s`) | 19 tok/s |
