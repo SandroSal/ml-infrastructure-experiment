@@ -25,7 +25,7 @@ KV cache budget), then tested those predictions with controlled benchmarks.
 | Engine | vLLM 0.35.0, driver 595.112.07, RunPod PyTorch 2.8.0 template |
 | Server flags | `--max-model-len 4096 --no-enable-prefix-caching --gpu-memory-utilization 0.90` |
 | Workload | `vllm bench serve`, random prompts, exactly 512 input / 256 output tokens (`--ignore-eos`) |
-| Method | 1 warmup run, then 3 runs per configuration; median reported (repeats agreed within 0.2%) |
+| Method | 1 warmup run, then 3 runs per configuration; median reported (repeats agreed within 1%) |
 
 The model's shape comes from its `config.json`, and its parameter count checks out three ways (config,
 my own arithmetic, and vLLM's load log of 15.0 GiB).
@@ -46,7 +46,8 @@ batch of ~400 to become compute-bound.
 **Where the knee should be.** vLLM's budget is 0.90 × 24 GB = 21.6 GB. Minus 16.06 GB of weights and
 an assumed ~1.5 GB of working memory, that leaves ~4.0 GB for the KV cache: **~48 requests**.
 
-**Knee at reduced KV Cache.** After reducing the vLLM's memory to 80%, it is left with ~1.6 GB for the KV cache. Knee expected at **~20 requests**.
+**Knee at reduced KV Cache.** With `--gpu-memory-utilization 0.80`, the budget drops to 19.2 GB, leaving 
+~1.6 GB for the KV cache: knee expected at **~20 requests**.
 
 | Concurrency | Running | KV read/step | Total read/step | TPOT floor | Throughput ceiling |
 | --- | --- | --- | --- | --- | --- |
@@ -115,3 +116,5 @@ for C in 8 16 32 64; do for R in 1 2 3; do scripts/benchmark.sh $C 512 256 exp1_
 # On a laptop, after copying results/:
 python3 analysis/plots.py                 # summary table, results/exp1_summary.csv, figures/
 ```
+
+**In progress:** Experiment 2 compares prefill-heavy and decode-heavy workloads; data is collected and the write-up is coming.
