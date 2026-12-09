@@ -22,17 +22,17 @@ With an average of 640 tokens per user request, and around 131KB per token, we e
 
 While the weights (16.06GB) are read once and shared by the whole batch, each request's history is its own. According to the NVIDIA's L4 spec sheet, the GPU's memory is 24GB, with a GPU memory bandwidth of 300GB/s (This is a theoretical peak. In practice it is likely lower), and a maximum compute speed of 121 TFLOPs per second.
 
-| Requests in Batch | KV read per step | Weights read per step | Total read per step | TPOT floor |
-| --- | --- | --- | --- | --- |
-| 1 | 0.08 GB | 16.06 GB | 16.14 GB | 54ms (`16.14GB/300GB/s`) |
-| 2 | 0.17 GB | 16.06 GB | 16.23 GB | 54ms | 
-| 4 | 0.34 GB | 16.06 GB | 16.4 GB | 55ms |
-| 8 | 0.67 GB | 16.06 GB | 16.73 GB | 56ms |
-| 16 | 1.34 GB | 16.06 GB | 17.4 GB | 58ms |
-| 32 | 2.69 GB | 16.06 GB | 18.75 GB | 62ms |
-| 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms |
-| 64 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms |
-| 128 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms |
+| Requests in Batch | Requests running | KV read per step | Weights read per step | Total read per step | TPOT floor |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 0.08 GB | 16.06 GB | 16.14 GB | 54ms (`16.14GB/300GB/s`) |
+| 2 | 2 | 0.17 GB | 16.06 GB | 16.23 GB | 54ms | 
+| 4 | 4 | 0.34 GB | 16.06 GB | 16.4 GB | 55ms |
+| 8 | 8 | 0.67 GB | 16.06 GB | 16.73 GB | 56ms |
+| 16 | 16 | 1.34 GB | 16.06 GB | 17.4 GB | 58ms |
+| 32 | 32 | 2.69 GB | 16.06 GB | 18.75 GB | 62ms |
+| 48 | 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms |
+| 64 | 48 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms |
+| 128 | 48 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms |
 
 
 
