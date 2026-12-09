@@ -25,6 +25,8 @@ While the weights (16.06GB) are read once and shared by the whole batch, each re
 | Requests in Batch | KV read per step | Weights read per step | Total read per step | TPOT floor |
 | --- | --- | --- | --- | --- |
 | 1 | 0.08 GB | 16.06 GB | 16.14 GB | 54ms (`16.14GB/300GB/s`) |
+| 2 | 0.17 GB | 16.06 GB | 16.23 GB | 54ms | 
+| 4 | 0.34 GB | 16.06 GB | 16.4 GB | 55ms |
 | 8 | 0.67 GB | 16.06 GB | 16.73 GB | 56ms |
 | 16 | 1.34 GB | 16.06 GB | 17.4 GB | 58ms |
 | 32 | 2.69 GB | 16.06 GB | 18.75 GB | 62ms |
