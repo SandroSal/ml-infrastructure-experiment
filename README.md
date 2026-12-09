@@ -70,7 +70,7 @@ an assumed ~1.5 GB of working memory, that leaves ~4.0 GB for the KV cache: **~4
 
 \*Requests actually running together = throughput × TPOT.
 
-<img src="figures/exp1_throughput.png" alt="Experiment 1 - Throughput Graph" width="300"> <img src="figures/exp1_running_batch.png" alt="Experiment 1 - Concurrent Requests Graph" width="400">
+<img src="figures/exp1_throughput.png" alt="Experiment 1 - Throughput Graph" width="450"> <img src="figures/exp1_running_batch.png" alt="Experiment 1 - Concurrent Requests Graph" width="400">
 
 ### What happened, and why
 
