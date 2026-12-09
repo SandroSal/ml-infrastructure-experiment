@@ -29,10 +29,10 @@ While the weights (16.06GB) are read once and shared by the whole batch, each re
 | 4 | 4 | 0.34 GB | 16.06 GB | 16.4 GB | 55ms | 73 tok/s |
 | 8 | 8 | 0.67 GB | 16.06 GB | 16.73 GB | 56ms | 143 tok/s |
 | 16 | 16 | 1.34 GB | 16.06 GB | 17.4 GB | 58ms | 276 tok/s |
-| 32 | 32 | 2.69 GB | 16.06 GB | 18.75 GB | 62ms | 512 tok/s |
+| 32 | 32 | 2.68 GB | 16.06 GB | 18.75 GB | 62ms | 512 tok/s |
 | 48 | 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms | 717 tok/s |
-| 64 | 48 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms | 717 tok/s |
-| 128 | 48 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms | 717 tok/s |
+| 64 | 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms | 717 tok/s |
+| 128 | 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms | 717 tok/s |
 
 
 
