@@ -29,8 +29,8 @@ While the weights (16.06GB) are read once and shared by the whole batch, each re
 | 16 | 1.34 GB | 16.06 GB | 17.4 GB | 58ms |
 | 32 | 2.69 GB | 16.06 GB | 18.75 GB | 62ms |
 | 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms |
-| 64 | 5.38 GB | 16.06 GB | 21.44 GB | 71ms |
-| 128 | 10.75 GB | 16.06 GB | 26.81 GB | 89ms |
+| 64 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms |
+| 128 | ~4 GB | 16.06 GB | ~20.06 GB | ~67ms |
 
 
 
