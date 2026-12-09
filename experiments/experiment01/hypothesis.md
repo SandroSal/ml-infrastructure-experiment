@@ -20,45 +20,29 @@ For each token that we need to store in the KV cache, we assume roughly 131KB. C
 
 With an average of 640 tokens per user request, and around 131KB per token, we expect 84MB (`640 x 131KB`) per step per request.
 
-While the weights (16.06GB) are read once and shared by the whole batch, each request's history is its own. According to the NVIDIA's L4 spec sheet, the GPUs memory is 24GB, with a GPU memory bandwidth of 300GB/s (This is a theoretical peak. In practice it is likely lower).
+While the weights (16.06GB) are read once and shared by the whole batch, each request's history is its own. According to the NVIDIA's L4 spec sheet, the GPU's memory is 24GB, with a GPU memory bandwidth of 300GB/s (This is a theoretical peak. In practice it is likely lower), and a maximum compute speed of 121 TFLOPs per second.
 
 | Requests in Batch | KV read per step | Weights read per step | Total read per step | TPOT floor |
 | --- | --- | --- | --- | --- |
 | 1 | 0.08 GB | 16.06 GB | 16.14 GB | 54ms (`16.14GB/300GB/s`) |
-| 16 | 1.28 GB | 16.06 GB | 17.34 GB | 58ms |
-| 32 | 2.56 GB | 16.06 GB | 18.62 GB | 62ms |
-
-
-In the decode step, we assume 2 FLOPs (one multiply, one add), per token. Since we deal with 16-bit-float numbers, each token is 2 Bytes. Thus, the arithmetic intensity comes out to be 1 operation per Byte.
-
+| 16 | 1.34 GB | 16.06 GB | 17.4 GB | 58ms |
+| 32 | 2.69 GB | 16.06 GB | 18.75 GB | 62ms |
+| 48 | 4.03 GB | 16.06 GB | 20.09 GB | 67ms |
 
 
 
+In the decode step, each weight (2 bytes in BF16) is read from memory once and used for 2 FLOPs (one multiply, one add) for every request in the batch. Thus, the arithmetic intensity comes out to be (2 × B) ÷ 2 = B FLOPs per byte: 1 for a single request, about 40 for a batch of 40.
+
+The L4 maxes out at 121 TFLOPS with 300 GB/s of memory bandwidth, so its critical intensity is about 403: in the time it reads one byte, it could do 403 calculations. Below that, the compute units sit idle waiting for memory. Since our batch can't grow past ~48 (see below), we stay far below 403 and remain memory-bandwidth-bound throughout.
+
+We give vLLM 90% of GPU memory (`--gpu-memory-utilization 0.90`): 0.90 × 24 GB = 21.6 GB. From that budget, the weights take 16.06 GB, and we assume vLLM needs ~1.5 GB of working memory. That leaves **~4.0 GB** for the **KV cache**. Based on the above table, we expect to reach that limit right as the batch size reaches 48.
 
 
-Since we won't be compute bound XYZ, we assume kv-cache filling up. 
-
-Past that point, throughput should level off and TPOT should start to climb.
-
--- add 48 batch into table
-
-
-
-**Hypothesis:** Decode is limited by memory bandwidth, not compute. Each step reads the ~ 16 GB of weights once for the whole batch, so adding more user requests should cost almost nothing. Throughput should rise almost linearly while TPOT (Time Per Output Token) stays roughly the same. However, that holds only up to a limit. Either the batch gets large enough that we become compute-bound, or the KV cache for all the requests fills up GPU memory.
-
+**Hypothesis:** Decode is limited by memory bandwidth, not compute. Each step reads the ~ 16 GB of weights once for the whole batch, so adding more user requests should cost almost nothing. Throughput should rise almost linearly while TPOT (Time Per Output Token) stays roughly the same. However, this holds until one of two limits is reached: The batch gets large enough that we become compute-bound (~403 requests), or the KV cache fills up. As calculated above, we anticipate to run out of KV Cache at a batch size of around 48. We anticipate for throughput to level off and TPOT to stay flat. We also expect TTFT (Time To First Token) to sharply increase, as some requests have to wait in queue.
 
 **Predictions** (`python model/roofline.py`, KV capacity 26,112 tokens):
-- 1 request: TPOT ≥ 53.8 ms, throughput ≤ 19 tok/s
-- 32 requests: TPOT ≥ 62.5 ms, throughput ≤ 512 tok/s
-- Knee near 34 concurrent requests (26,112 KV tokens ÷ 768 tokens per request),
-  peak ≤ ~540 tok/s
-- Beyond the knee: flat throughput, sharply rising TTFT, requests waiting in the queue
-- At --gpu-memory-utilization 0.80: the knee drops to ~10 requests
-
-**Already measured before running:** the KV cache came out at 26,112 tokens, ~21% below
-my 33,000 estimate. vLLM reserved ~2 GiB for activations and CUDA graphs, more than the
-~1–1.5 GB I assumed.
-
-**If I'm wrong, the likely reasons:** measured throughput below these bounds (kernel
-efficiency, scheduling overhead); a knee far from 34 would point to a limit other than
-KV capacity, such as the scheduler or preemption.
+- 1 request: TPOT ≥ 54ms
+- 48 requests: TPOT ≥ 67ms
+- Knee near 48 concurrent requests
+- Beyond the knee: flat throughput, flat TPOT, sharply rising TTFT, requests waiting in the queue
+- At --gpu-memory-utilization 0.80: the knee drops to ~20 requests
