@@ -17,8 +17,7 @@ KV cache budget), then tested those predictions with controlled benchmarks.
 3. **New requests slow down running ones.** Throughput topped out at about half of what my model predicted.
    About half of that gap comes from fewer requests fitting in memory than I estimated (see below), and the
    GPU not reaching its theoretical bandwidth. The other half is likely due to GPU slowdown when new prompts
-   get loaded from the queue (processing new prompts makes the whole step take longer).
-
+   get loaded from the queue (prefilling a new prompt is compute-bound and makes the whole step take longer).
 
 ## Setup
 
@@ -105,12 +104,7 @@ intensity never exceeded ~36 FLOPs/byte against a critical intensity of ~403.
 - At the 91% of peak bandwidth measured with one request: ~515 tok/s
 - Measured:	~350 tok/s
 
-There is a gap of 367 tok/s between my prediction and what was measured. About 151 tok/s is due to my incorrect 
-KV Cache assumption. Another 51 tok/s is due to the hardware not reaching its theoretical bandwidth limit. That
-leaves us with a remaining gap of 165 tok/s. My explanation: when vLLM lets in a request from the queue, it 
-processes that request's prompt in the same step as everyone else's generation. Those occasional steps take 
-~320 ms instead of ~65 ms, and every running request waits for the new prompt to be processed.
-
+There is a gap of 367 tok/s between my prediction and what was measured. About 151 tok/s is due to my incorrect KV cache assumption. Another 51 tok/s is due to the hardware not reaching its theoretical bandwidth limit. That leaves a remaining gap of 165 tok/s. My explanation: when vLLM lets in a request from the queue, it processes that request's prompt in the same step as everyone else's generation. Prefilling a prompt is compute-bound and takes much longer than the running requests' decode work, so those occasional steps take ~320 ms instead of ~65 ms. Since it's all one step, every running request has to wait for the new prompt to be processed.
 
 ## Limitations
 
