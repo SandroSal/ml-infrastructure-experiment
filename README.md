@@ -128,4 +128,4 @@ for C in 8 16 32 64; do for R in 1 2 3; do scripts/benchmark.sh $C 512 256 exp1_
 python3 analysis/plots.py                 # summary table, results/exp1_summary.csv, figures/
 ```
 
-**In progress:** Experiment 2 compares prefill-heavy and decode-heavy workloads; data is collected and the write-up is coming.
+**Next:** Experiment 2 compares prefill-heavy and decode-heavy workloads
